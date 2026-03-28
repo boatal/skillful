@@ -1,26 +1,99 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,300;9..144,600&display=swap');
+
 @import "tailwindcss";
 
+@theme {
+  /* Colors */
+  --color-ink: #0E0F11;
+  --color-ink2: #3A3D45;
+  --color-ink3: #7A7F8E;
+  --color-surface: #F5F6F8;
+  --color-card: #FFFFFF;
+  --color-border: #E2E5EC;
+  --color-border2: #C8CDD9;
+  --color-accent: #1847F5;
+  --color-accent2: #E8EEFF;
+  --color-accent3: #0030CC;
+  --color-up: #0DAB61;
+  --color-up2: #E6FAF2;
+  --color-warn: #F5820A;
+  --color-warn2: #FEF3E6;
+  --color-danger: #E83030;
+  --color-danger2: #FEE8E8;
+  --color-gold: #C9931A;
+  --color-gold2: #FBF3E0;
+
+  /* Font families */
+  --font-family-mono: 'DM Mono', monospace;
+  --font-family-sans: 'DM Sans', sans-serif;
+  --font-family-serif: 'Fraunces', serif;
+
+  /* Border radius */
+  --radius-r4: 4px;
+  --radius-r8: 8px;
+  --radius-r12: 12px;
+  --radius-r16: 16px;
+  --radius-r24: 24px;
+}
+
+/* CSS custom properties for reference in components */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0E0F11;
+  --ink2: #3A3D45;
+  --ink3: #7A7F8E;
+  --surface: #F5F6F8;
+  --card: #FFFFFF;
+  --border: #E2E5EC;
+  --border2: #C8CDD9;
+  --accent: #1847F5;
+  --accent2: #E8EEFF;
+  --accent3: #0030CC;
+  --up: #0DAB61;
+  --up2: #E6FAF2;
+  --warn: #F5820A;
+  --warn2: #FEF3E6;
+  --danger: #E83030;
+  --danger2: #FEE8E8;
+  --gold: #C9931A;
+  --gold2: #FBF3E0;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --serif: 'Fraunces', serif;
+  --r4: 4px;
+  --r8: 8px;
+  --r12: 12px;
+  --r16: 16px;
+  --r24: 24px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* Base body styles */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'DM Sans', sans-serif;
+  background-color: #F5F6F8;
+  color: #0E0F11;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F6F8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C8CDD9;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7A7F8E;
+}
+
+* {
+  scroll-behavior: smooth;
 }

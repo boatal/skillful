@@ -1,0 +1,220 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── User ──────────────────────────────────────────────────────
+
+model User {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  emailVerified      DateTime?
+  displayName        String
+  handle             String   @unique
+  avatarInitials     String   // 2 chars
+  avatarColor        String   // hex color
+  role               String   @default("USER")    // UserRole enum values
+  accountStatus      String   @default("ACTIVE")  // AccountStatus enum values
+  verificationStatus String   @default("UNVERIFIED") // VerificationStatus enum values
+  riskStatus         String   @default("LOW")     // RiskStatus enum values
+  jurisdiction       String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  entries        Entry[]
+  transactions   Transaction[]
+  walletAccount  LedgerAccount[]
+  auditLogs      AuditLog[]   @relation("AuditLogActor")
+
+  @@index([email])
+  @@index([accountStatus])
+  @@index([createdAt])
+}
+
+// ── Ledger ────────────────────────────────────────────────────
+
+model LedgerAccount {
+  id           String   @id @default(cuid())
+  userId       String?  // null for platform accounts
+  accountType  String   // LedgerAccountType enum values
+  balanceCents Int      @default(0) // snapshot/projection — not source of truth
+  createdAt    DateTime @default(now())
+
+  user         User?        @relation(fields: [userId], references: [id])
+  journalLines JournalLine[]
+
+  @@index([userId])
+  @@index([accountType])
+}
+
+model JournalEntry {
+  id            String   @id @default(cuid())
+  referenceType String   // TransactionCategory enum values
+  referenceId   String
+  description   String
+  createdAt     DateTime @default(now())
+  createdBy     String?  // operator user id for manual entries
+
+  lines JournalLine[]
+
+  @@index([referenceType])
+  @@index([referenceId])
+  @@index([createdAt])
+}
+
+model JournalLine {
+  id             String   @id @default(cuid())
+  journalEntryId String
+  ledgerAccountId String
+  amountCents    Int      // positive = credit, negative = debit
+  createdAt      DateTime @default(now())
+
+  journalEntry  JournalEntry  @relation(fields: [journalEntryId], references: [id])
+  ledgerAccount LedgerAccount @relation(fields: [ledgerAccountId], references: [id])
+
+  @@index([journalEntryId])
+  @@index([ledgerAccountId])
+}
+
+// ── Transaction (user-facing view of ledger) ──────────────────
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  category    String   // TransactionCategory enum values
+  amountCents Int      // positive = credit, negative = debit
+  status      String   @default("COMPLETED") // TransactionStatus enum values
+  description String
+  contestId   String?
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([contestId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ── Contest ───────────────────────────────────────────────────
+
+model Contest {
+  id                    String   @id @default(cuid())
+  title                 String
+  marketSymbol          String   // MarketSymbol enum values
+  contestType           String   @default("CLOSEST_PREDICTION") // ContestType enum values
+  entryFeeCents         Int
+  prizePoolCents        Int      @default(0)
+  platformFeePct        Float    @default(0.1)
+  status                String   @default("DRAFT") // ContestStatus enum values
+  capacity              Int?
+  opensAt               DateTime
+  locksAt               DateTime
+  resolvesAt            DateTime
+  scoringFormulaVersion String   @default("v1_absolute_diff")
+  officialDataSource    String
+  stateRestrictions     String[] @default([])
+  metadata              Json     @default("{}")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  entries    Entry[]
+  resolution ContestResolution?
+
+  @@index([status])
+  @@index([marketSymbol])
+  @@index([locksAt])
+  @@index([createdAt])
+}
+
+// ── Entry ─────────────────────────────────────────────────────
+
+model Entry {
+  id                String    @id @default(cuid())
+  userId            String
+  contestId         String
+  predictionCents   Int
+  lockedAt          DateTime?
+  status            String    @default("PENDING") // EntryStatus enum values
+  accuracyGapCents  Int?
+  rank              Int?
+  payoutAmountCents Int?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id])
+  contest Contest @relation(fields: [contestId], references: [id])
+  payout  Payout?
+
+  @@unique([userId, contestId])
+  @@index([userId])
+  @@index([contestId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ── Contest Resolution ────────────────────────────────────────
+
+model ContestResolution {
+  id                 String   @id @default(cuid())
+  contestId          String   @unique
+  officialValueCents Int
+  sourceSnapshot     Json
+  resolvedAt         DateTime
+  scoringRunVersion  String
+  payoutRunVersion   String
+
+  contest Contest @relation(fields: [contestId], references: [id])
+
+  @@index([contestId])
+  @@index([resolvedAt])
+}
+
+// ── Payout ────────────────────────────────────────────────────
+
+model Payout {
+  id           String    @id @default(cuid())
+  userId       String
+  contestId    String
+  entryId      String    @unique
+  amountCents  Int
+  rank         Int
+  status       String    @default("PENDING") // PayoutStatus enum values
+  createdAt    DateTime  @default(now())
+  processedAt  DateTime?
+
+  entry Entry @relation(fields: [entryId], references: [id])
+
+  @@index([userId])
+  @@index([contestId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ── Audit Log ─────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorName  String
+  action     String   // AuditAction enum values
+  entityType String   // AuditEntityType enum values
+  entityId   String
+  details    Json
+  createdAt  DateTime @default(now())
+
+  actor User @relation("AuditLogActor", fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+}
